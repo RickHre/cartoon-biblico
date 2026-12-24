@@ -42,6 +42,8 @@ Para refazer uma fala ou imagem: `--refazer id`. A versão antiga vai para a pas
 - `comeca` diz em que palavra a cena entra (a primeira começa em 0). `foco` é o ponto da câmera, ex. `[0.5, 0.6]`.
 - **movimento:** aproximar, afastar, passear-direita, passear-esquerda, subir, descer, mergulhar, barco, tempestade
 - **entrada:** suave, clarao, corte · **efeitos:** poeira, luz-janela, brilhos, luz-livro, chuva · **som:** mar, chuva
+- **`agua`:** altura da linha d'água na imagem (0.75 = três quartos para baixo). Obrigatória quando uma figura surge da água numa cena
+  calma; em `barco` e `tempestade` já vem pronta.
 - **camada, `entra`:** surgir-da-agua, surgir, fica · ajustes: `largura`, `x`, `y` (de 0 a 1)
 
 ## GitHub

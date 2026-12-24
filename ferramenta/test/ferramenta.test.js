@@ -68,16 +68,22 @@ test('linha do tempo cobre o vídeo todo, sem buraco entre cenas', () => {
   for (let i = 1; i < l.cenas.length; i++) assert.ok(l.cenas[i].ini < l.cenas[i - 1].fim); assert.ok(momentos(l).every(t => t >= 0 && t < l.total));
 });
 test('nenhum movimento passa do fim da cena, em todas as combinações', () => {
-  for (const mov of MOVIMENTOS) for (const ent of ENTRADAS) {
-    const e = episodio(); Object.assign(e.cenas[1], { movimento: mov, entrada: ent, efeitos: ['poeira', 'luz-janela', 'brilhos', 'luz-livro', 'chuva'] });
+  for (const mov of MOVIMENTOS) for (const ent of ENTRADAS) for (const agua of [undefined, 0.7]) {
+    const e = episodio(); Object.assign(e.cenas[1], { movimento: mov, entrada: ent, agua, efeitos: ['poeira', 'luz-janela', 'brilhos', 'luz-livro', 'chuva'] });
     const l = linhaDoTempo(e, tempos(), 10.45), h = paginaHtml(l, { peixe: 0.65 }), js = h.match(/paused:true}\);\n([\s\S]*?)\nwindow\./)[1], fins = [];
-    const ids = new Set([...h.matchAll(/ id="([^"]+)"/g)].map(m => m[1])), nota = (s, v, t) => { assert.ok(ids.has(s.slice(1)), `sem elemento ${s}`); fins.push([s, t + v.duration * ((v.repeat ?? 0) + 1)]); };
+    const ids = new Set([...h.matchAll(/ id="([^"]+)"/g)].map(m => m[1])), nota = (s, v, t) => { if (Array.isArray(s)) return s.forEach(x => nota(x, v, t)); assert.ok(ids.has(s.slice(1)), `sem elemento ${s}`); fins.push([s, t + v.duration * ((v.repeat ?? 0) + 1)]); };
     new Function('tl', js)({ fromTo: (s, a, b, t) => nota(s, b, t), to: (s, b, t) => nota(s, b, t) });
     assert.ok(fins.length > 20 && !/NaN|undefined/.test(h));
     for (const [s, f] of fins) assert.ok(Number.isFinite(f) && f <= l.total + 0.02, `${mov}/${ent}: ${s} termina em ${f}, vídeo em ${l.total}`);
   }
 });
 test('movimento ou efeito com nome errado avisa', () => { const e = episodio(); e.cenas[0].movimento = 'voar'; assert.throws(() => paginaHtml(linhaDoTempo(e, tempos(), 10.45), { peixe: 1 }), /voar/); });
+test('figura que surge da água exige a linha da água; em mar calmo a faixa acompanha a câmera', () => {
+  const e = episodio(); e.cenas[2].movimento = 'passear-direita'; const pag = () => paginaHtml(linhaDoTempo(e, tempos(), 10.45), { peixe: 0.65 });
+  assert.throws(pag, /"agua": 0\.75/); e.cenas[2].agua = 0.72; const h = pag();
+  assert.ok(h.includes('id="c2w"') && h.includes("['#c2z','#c2w']") && h.indexOf('id="c2g0"') < h.indexOf('id="c2w"'));
+  e.cenas[2].agua = 3; assert.throws(pag, /linha d'água/);
+});
 test('pedaços do vídeo: em sequência, sem buraco, em quadros inteiros e no máximo 16', () => {
   for (const total of [1.2, 4, 19.3, 60, 75.7, 180]) {
     const p = dividir(total); assert.ok(p.length <= 16); assert.equal(p[0].de, '0.0'); assert.equal(Number(p.at(-1).ate), total);

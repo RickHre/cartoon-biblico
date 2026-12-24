@@ -20,9 +20,11 @@ export function cenaHtml(c) {
   for (const e of efeitos) if (!EFEITOS.includes(e)) throw new Error(`cena ${cena.id}: efeito "${e}" não existe (${EFEITOS.join(', ')}).`);
   if (!ENTRADAS.includes(ent)) throw new Error(`cena ${cena.id}: entrada "${ent}" não existe (${ENTRADAS.join(', ')}).`);
   const [fx, fy] = (cena.foco ?? [0.5, 0.6]).map(v => Math.round(v * 100));
-  const naAgua = mov in AGUA, img = (i, extra = '') => `<img id="${i}" class="im" src="assets/${cena.id}.jpg" alt=""${extra}>`;
+  const naAgua = mov in AGUA, linhaAgua = cena.agua ?? AGUA[mov], calma = !naAgua && linhaAgua != null, alvo = calma ? `['#${id}z','#${id}w']` : `'#${id}z'`;
+  if (linhaAgua != null && !(linhaAgua > 0.2 && linhaAgua < 0.95)) throw new Error(`cena ${cena.id}: "agua" é a altura da linha d'água na imagem, de 0.2 a 0.95.`);
+  const img = (i, extra = '') => `<img id="${i}" class="im" src="assets/${cena.id}.jpg" alt=""${extra}>`;
 
-  const cam = (de, ate) => T(`tl.fromTo('#${id}z',${de},{${ate},duration:${d},ease:'sine.inOut'},${ini});`);
+  const cam = (de, ate) => T(`tl.fromTo(${alvo},${de},{${ate},duration:${d},ease:'sine.inOut'},${ini});`);
   if (mov === 'aproximar') cam('{scale:1.04,x:14}', 'scale:1.13,x:-14');
   if (mov === 'afastar') cam('{scale:1.16,x:-10}', 'scale:1.04,x:10');
   if (mov === 'passear-direita') cam('{scale:1.14,x:62}', 'x:-62');
@@ -31,8 +33,8 @@ export function cenaHtml(c) {
   if (mov === 'descer') cam('{scale:1.14,y:110}', 'y:-110');
   if (mov === 'mergulhar') {
     const dz = n3(Math.min(1.45, d * 0.4)), a = n3(d - dz);
-    T(`tl.fromTo('#${id}z',{scale:1.03,rotation:-1},{scale:1.2,rotation:.6,duration:${a},ease:'sine.inOut'},${ini});`);
-    T(`tl.to('#${id}z',{scale:3.1,rotation:3,duration:${dz},ease:'power2.in'},${n3(ini + a)});`);
+    T(`tl.fromTo(${alvo},{scale:1.03,rotation:-1},{scale:1.2,rotation:.6,duration:${a},ease:'sine.inOut'},${ini});`);
+    T(`tl.to(${alvo},{scale:3.1,rotation:3,duration:${dz},ease:'power2.in'},${n3(ini + a)});`);
   }
   if (naAgua) {
     const forte = mov === 'tempestade', b = vaivem(d, forte ? 1.02 : 1.45), m = vaivem(d, forte ? 1.22 : 2.9), g = forte ? 2.8 : 1.5;
@@ -50,8 +52,9 @@ export function cenaHtml(c) {
     if (entra !== 'fica' && resto < 0.4) throw new Error(`cena ${cena.id}: "${f.id}" aparece tarde demais; faltam ${n3(fim - t)} s para o fim da cena.`);
     figuras += `<img id="${fid}" class="fig" src="assets/${f.id}.png" alt="" style="left:${Math.round(1080 * (f.x ?? 0.5) - w / 2)}px;top:${Math.round(1920 * (f.y ?? 0.74) - h / 2)}px;width:${w}px">`;
     if (entra === 'surgir-da-agua') {
+      if (linhaAgua == null) throw new Error(`cena ${cena.id}: "${f.id}" surge da água, mas a cena não diz onde a água começa (ex.: "agua": 0.75).`);
       T(`tl.fromTo('#${fid}',{y:900,rotation:14},{y:0,rotation:-9,duration:1.05,ease:'back.out(1.35)'},${t});`);
-      T(`tl.fromTo('#${id}d',{y:0},{y:-170,duration:1.1,ease:'sine.inOut'},${n3(Math.max(ini, t - 0.3))});`);
+      if (naAgua) T(`tl.fromTo('#${id}d',{y:0},{y:-170,duration:1.1,ease:'sine.inOut'},${n3(Math.max(ini, t - 0.3))});`);
       for (let q = 0; q < 22; q++) { const g = `${fid}p${q}`, x = r(180, 900), dx = (x - 540) * r(0.3, 0.8), t0 = n3(t + r(0.05, 0.35)); gotas += `<i id="${g}" class="go"></i>`;
         T(`tl.fromTo('#${g}',{x:${x},y:1500,opacity:0,scale:${r(0.4, 1.5)}},{y:${n3(1500 - r(180, 640))},x:${n3(x + dx / 2)},opacity:.95,duration:.5,ease:'power2.out'},${t0});`); T(`tl.to('#${g}',{y:1650,x:${n3(x + dx)},opacity:0,duration:.65,ease:'power2.in'},${n3(t0 + 0.5)});`); }
     } else if (entra === 'surgir') T(`tl.fromTo('#${fid}',{scale:.2,opacity:0,rotation:0},{scale:1,opacity:1,rotation:-4,duration:.8,ease:'back.out(1.5)'},${t});`);
@@ -73,8 +76,10 @@ export function cenaHtml(c) {
   if (ent === 'suave') T(`tl.fromTo('#${id}',{opacity:0},{opacity:1,duration:.5,ease:'sine.inOut'},${ini});`);
   if (ent === 'clarao') { fora += `<div id="${id}r" class="raio"></div>`; T(`tl.fromTo('#${id}',{opacity:0},{opacity:1,duration:.14,ease:'none'},${ini});`); T(`tl.fromTo('#${id}r',{opacity:.35},{opacity:.7,duration:.14,ease:'sine.out'},${ini});`); T(`tl.to('#${id}r',{opacity:0,duration:.7,ease:'sine.out'},${n3(ini + 0.14)});`); }
 
-  const org = `transform-origin:${fx}% ${fy}%`, a = Math.round((AGUA[mov] ?? 0) * 100), mk = `linear-gradient(transparent ${a - 4}%,#000 ${a + 4}%)`;
-  const frente = naAgua ? img(`${id}f`, ` style="-webkit-mask-image:${mk};mask-image:${mk}"`) : '';
+  const org = `transform-origin:${fx}% ${fy}%`, a = Math.round((linhaAgua ?? 0) * 100), mk = `linear-gradient(transparent ${a - 4}%,#000 ${a + 4}%)`;
+  const faixa = () => img(`${id}f`, ` style="-webkit-mask-image:${mk};mask-image:${mk}"`);
+  // na água calma a faixa da frente anda junto com a câmera, para não aparecer imagem dobrada
+  const frente = naAgua ? faixa() : calma ? `<div id="${id}w" class="im" style="${org}">${faixa()}</div>` : '';
   const html = `<div id="${id}" class="clip cena" data-start="${ini}" data-duration="${d}" data-track-index="${k + 1}" style="z-index:${k + 1}"><div id="${id}d" class="im"><div id="${id}z" class="im" style="${org}"><div id="${id}b" class="im" style="${org}">${img(`${id}i`)}</div>${dentro}</div></div>${figuras}${frente}${gotas}${fora}</div>`;
   return { html, tw };
 }
