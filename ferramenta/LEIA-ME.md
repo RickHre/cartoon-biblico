@@ -46,7 +46,7 @@ Para refazer uma fala ou imagem: `--refazer id`. A versão antiga vai para a pas
 
 ## GitHub
 O repositório é público e só guarda esta ferramenta (`.gitignore` bloqueia todo o resto). O pacote vai e o vídeo volta num release
-**rascunho**, visível só para quem tem acesso de escrita; no fim, rascunho e execução são apagados. Se aparecer "ATENÇÃO", apague à mão.
+**rascunho**, visível só para quem tem acesso de escrita. O vídeo é feito em pedaços ao mesmo tempo (até 16) e juntado lá; no fim, rascunho e execução são apagados. Se aparecer "ATENÇÃO", apague à mão.
 A versão do HyperFrames fica em `lib/video.js` e em `.github/workflows/render.yml`; mude as duas juntas.
 
 Testes: `node --test ferramenta/test/`
