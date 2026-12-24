@@ -1,0 +1,49 @@
+# Gera o MP4 a partir de um release RASCUNHO (index.html + assets) e devolve o vídeo no MESMO rascunho.
+# Rascunho só é visível para quem tem acesso de escrita. Quem dispara, baixa e apaga tudo é: node ferramenta/cli.js video <episodio>
+name: render
+run-name: ${{ inputs.tag }}
+on:
+  workflow_dispatch:
+    inputs:
+      tag: { description: Codigo do pacote, required: true, type: string }
+      release_id: { description: Id do rascunho, required: true, type: string }
+permissions:
+  contents: write   # necessário para ver e completar o rascunho
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ inputs.tag }}
+      RELEASE_ID: ${{ inputs.release_id }}
+      HF: hyperframes@0.10.46
+    steps:
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Conferir entradas
+        run: |
+          [[ "$TAG" =~ ^render-[0-9]{14}-[0-9a-f]{6}$ ]] || { echo "::error::codigo invalido"; exit 1; }
+          [[ "$RELEASE_ID" =~ ^[0-9]+$ ]] || { echo "::error::id invalido"; exit 1; }
+      - name: Baixar o pacote
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq 'select(.draft and .tag_name == $ENV.TAG) | .assets[] | select(.name == "pacote.tar") | .id')
+          [ -n "$id" ] || { echo "::error::pacote nao encontrado"; exit 1; }
+          gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > pacote.tar
+          mkdir job && tar -xf pacote.tar -C job
+      - name: FFmpeg
+        run: command -v ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
+      - name: Navegador
+        run: |
+          npx --yes "$HF" telemetry disable || true
+          for i in 1 2 3; do npx --yes "$HF" browser ensure && exit 0; sleep $((i * 15)); done
+          chrome=$(command -v google-chrome || command -v chromium || true)
+          [ -n "$chrome" ] || { echo "::error::sem navegador"; exit 1; }
+          echo "HYPERFRAMES_BROWSER_PATH=$chrome" >> "$GITHUB_ENV"
+      - name: Gerar o video
+        working-directory: job
+        run: npx --yes "$HF" render --output ../video.mp4 --fps 30 --quality looks > ../render.log 2>&1 || { tail -n 40 ../render.log; exit 1; }
+      - name: Devolver no rascunho
+        run: |
+          curl -sS --fail-with-body -o /dev/null -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Content-Type: video/mp4" --data-binary @video.mp4 \
+            "https://uploads.github.com/repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID/assets?name=video.mp4"

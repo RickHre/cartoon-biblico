@@ -1,0 +1,6 @@
+# O repositório é público: só a ferramenta entra. Todo o resto (chaves, roteiros, vozes, imagens, vídeos, documentos) fica no PC.
+/*
+!/.gitignore
+!/.github/
+!/ferramenta/
+.env*
