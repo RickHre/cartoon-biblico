@@ -16,6 +16,11 @@ const gh = (args, o) => rodar('gh', args, { cwd: RAIZ, ...o });
 const esperar = ms => new Promise(ok => setTimeout(ok, ms));
 async function insistir(f, vezes = 6, ms = 4000) { for (let i = 1; ; i++) { try { const v = f(); if (v) return v; throw new Error('ainda não apareceu'); } catch (e) { if (i >= vezes) throw e; await esperar(ms * i); } } }
 
+// Sem placa de vídeo, o GitHub leva ~1 min por segundo de vídeo: divide em pedaços feitos ao mesmo tempo (até 16, de 3 s ou mais).
+export function dividir(total) {
+  const n = Math.min(16, Math.max(1, Math.round(total / 3))), corte = i => i === n ? total : Math.round(total * 10 * i / n) / 10;
+  return Array.from({ length: n }, (_, i) => ({ n: String(i + 1).padStart(2, '0'), de: corte(i).toFixed(1), ate: corte(i + 1).toFixed(1) }));
+}
 const destinoDe = ep => { fs.mkdirSync(ep.em('video'), { recursive: true }); return ep.em('video', `${ep.nome}.mp4`); };
 function receber(ep, tmp, total) {
   const d = duracao(tmp); if (Math.abs(d - total) > 0.3) throw new Error(`O vídeo saiu com ${d} s, mas devia ter ${total} s.`);
@@ -36,7 +41,7 @@ export async function videoNoGithub(ep, total, { log = console.log } = {}) {
     log(`  enviando ${(fs.statSync(pacote).size / 1e6).toFixed(1)} MB...`);
     criado = true; gh(['release', 'create', tag, pacote, '--draft', '--title', tag, '--notes', 'Pacote temporario.']);
     id = await insistir(() => gh(['release', 'view', tag, '--json', 'databaseId', '-q', '.databaseId']));
-    gh(['workflow', 'run', 'render.yml', '-f', `release_id=${id}`, '-f', `tag=${tag}`]);
+    gh(['workflow', 'run', 'render.yml', '-f', `release_id=${id}`, '-f', `tag=${tag}`, '-f', `partes=${JSON.stringify(dividir(total))}`]);
     run = await insistir(() => JSON.parse(gh(['run', 'list', '--workflow', 'render.yml', '--limit', '20', '--json', 'databaseId,displayTitle'])).find(r => r.displayTitle.includes(tag))?.databaseId, 8);
     log(`  gerando no GitHub (execução ${run})...`);
     const t0 = Date.now(); let falhas = 0;

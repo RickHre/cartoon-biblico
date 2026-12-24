@@ -9,6 +9,7 @@ import { posicoes } from '../lib/voz.js';
 import { aprovar, aprovado, exigir, gastosDe } from '../lib/controle.js';
 import { montarPrompt, planejar } from '../lib/imagens.js';
 import { linhaDoTempo, paginaHtml, momentos } from '../lib/montagem.js';
+import { dividir } from '../lib/video.js';
 import { MOVIMENTOS, ENTRADAS } from '../lib/movimentos.js';
 
 const biblia = lerPersonagens('### Jonas\n```\na man\n```\nx\n### História bíblica (aquarela)\n```\nwatercolor\n```\n');
@@ -77,4 +78,10 @@ test('nenhum movimento passa do fim da cena, em todas as combinações', () => {
   }
 });
 test('movimento ou efeito com nome errado avisa', () => { const e = episodio(); e.cenas[0].movimento = 'voar'; assert.throws(() => paginaHtml(linhaDoTempo(e, tempos(), 10.45), { peixe: 1 }), /voar/); });
+test('pedaços do vídeo: em sequência, sem buraco, em quadros inteiros e no máximo 16', () => {
+  for (const total of [1.2, 4, 19.3, 60, 75.7, 180]) {
+    const p = dividir(total); assert.ok(p.length <= 16); assert.equal(p[0].de, '0.0'); assert.equal(Number(p.at(-1).ate), total);
+    p.forEach((x, i) => { assert.ok(Number(x.ate) > Number(x.de)); if (i) assert.equal(x.de, p[i - 1].ate); });
+  }
+});
 test('slug', () => assert.equal(slug('Filho Pródigo!'), 'filho-prodigo'));

@@ -14,13 +14,14 @@ export const SONS = {
 
 // Quando cada cena entra e sai, e quando cada figura aparece.
 export function linhaDoTempo(ep, tempos, fimVoz) {
-  const total = n3(fimVoz + SOBRA), t = ep.cenas.map((c, i) => i ? instante(tempos, c.comeca, `cena ${c.id}`) : 0);
+  const total = n3(Math.ceil((fimVoz + SOBRA) * 10 - 1e-6) / 10), t =   // múltiplo de 0,1 s = quadros inteiros
+    ep.cenas.map((c, i) => i ? instante(tempos, c.comeca, `cena ${c.id}`) : 0);
   for (let i = 1; i < t.length; i++) if (t[i] - t[i - 1] < 1) throw new Error(`A cena "${ep.cenas[i].id}" começa menos de 1 segundo depois da anterior.`);
   const cenas = ep.cenas.map((c, i) => ({
     k: i, cena: c, t: t[i], ini: i ? n3(Math.max(0, t[i] - (ANTES[c.entrada ?? 'suave'] ?? 0))) : 0, fim: i < t.length - 1 ? n3(Math.min(total, t[i + 1] + DEPOIS)) : total,
     camadas: (c.camadas ?? []).map(x => ({ ...x, id: x.imagem, em: instante(tempos, x.em, `cena ${c.id}`) })),
   }));
-  return { total, cenas };
+  return { total, voz: n3(fimVoz), cenas };
 }
 
 export function paginaHtml(linha, proporcoes, { ambiente = false } = {}) {
@@ -33,7 +34,7 @@ export function paginaHtml(linha, proporcoes, { ambiente = false } = {}) {
 <div id="root" data-composition-id="cartoon" data-start="0" data-duration="${D}" data-width="1080" data-height="1920" data-fps="30">
 ${partes.map(p => p.html).join('\n')}
 <div id="fim"></div>
-<audio id="voz" src="assets/narracao.mp3" data-start="0" data-duration="${n3(D - SOBRA)}" data-track-index="100" data-volume="1"></audio>
+<audio id="voz" src="assets/narracao.mp3" data-start="0" data-duration="${linha.voz}" data-track-index="100" data-volume="1"></audio>
 ${ambiente ? `<audio id="amb" src="assets/ambiente.mp3" data-start="0" data-duration="${D}" data-track-index="101" data-volume="1"></audio>` : ''}
 </div><script>(()=>{const tl=gsap.timeline({paused:true});
 ${tw.join('\n')}
