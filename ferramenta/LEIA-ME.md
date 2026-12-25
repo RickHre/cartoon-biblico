@@ -45,6 +45,7 @@ Para refazer uma fala ou imagem: `--refazer id`. A versão antiga vai para a pas
 - **`agua`:** altura da linha d'água na imagem (0.75 = três quartos para baixo). Obrigatória quando uma figura surge da água numa cena
   calma; em `barco` e `tempestade` já vem pronta.
 - **camada, `entra`:** surgir-da-agua, surgir, fica · ajustes: `largura`, `x`, `y` (de 0 a 1)
+- **camada, `som`:** splash, splash-pequeno (toca uma vez, quando a figura entra). Ex.: `"som": "splash"` dentro da camada
 
 ## GitHub
 O repositório é público e só guarda esta ferramenta (`.gitignore` bloqueia todo o resto). O pacote vai e o vídeo volta num release

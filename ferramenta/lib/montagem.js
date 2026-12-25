@@ -4,13 +4,10 @@ import { exigir } from './controle.js';
 import { instante } from './tempo.js';
 import { recortar } from './imagens.js';
 import { cenaHtml, CSS } from './movimentos.js';
+import { listaDeSons, gerarAmbiente } from './sons.js';
 
 export const SOBRA = 0.8;                                           // respiro depois da última palavra
 const ANTES = { suave: 0.4, clarao: 0.18, corte: 0 }, DEPOIS = 0.35;
-export const SONS = {
-  mar: { fonte: 'anoisesrc=color=brown:r=48000:seed=7', filtro: 'lowpass=f=700,tremolo=f=0.25:d=0.6,volume=0.2' },
-  chuva: { fonte: 'anoisesrc=color=pink:r=48000:seed=9', filtro: 'highpass=f=1200,lowpass=f=7000,volume=0.062' },
-};
 
 // Quando cada cena entra e sai, e quando cada figura aparece.
 export function linhaDoTempo(ep, tempos, fimVoz) {
@@ -50,10 +47,8 @@ export function montar(ep, { log = console.log } = {}) {
   for (const c of ep.cenas) ffmpeg(['-i', ep.em('imagens', `${c.id}.png`), '-vf', 'scale=1296:-2:flags=lanczos', '-q:v', '2', A(`${c.id}.jpg`)]);
   const prop = {}; for (const c of ep.camadas ?? []) { const m = recortar(ep.em('imagens', `${c.id}.png`), A(`${c.id}.png`)); prop[c.id] = m.h / m.w; }
   fs.copyFileSync(ep.em('narracao.mp3'), A('narracao.mp3'));
-  const sons = linha.cenas.flatMap(c => [c.cena.som ?? []].flat().map(s => ({ s, ini: c.ini, fim: c.fim })));
-  for (const { s } of sons) if (!SONS[s]) throw new Error(`Som "${s}" não existe (${Object.keys(SONS).join(', ')}).`);
-  if (sons.length) ffmpeg([...sons.flatMap(x => ['-f', 'lavfi', '-t', String(linha.total), '-i', SONS[x.s].fonte]), '-filter_complex',
-    `${sons.map((x, i) => `[${i}]${SONS[x.s].filtro},afade=t=in:st=${x.ini}:d=0.8,afade=t=out:st=${n3(x.fim - 0.7)}:d=0.7[s${i}]`).join(';')};${sons.map((_, i) => `[s${i}]`).join('')}amix=${sons.length}:normalize=0`, '-b:a', '160k', A('ambiente.mp3')]);
+  const sons = listaDeSons(linha);
+  if (sons.length) gerarAmbiente(sons, linha.total, A('ambiente.mp3'));
   fs.writeFileSync(ep.em('montagem', 'index.html'), paginaHtml(linha, prop, { ambiente: !!sons.length }));
   log(`  montagem pronta: ${linha.total} s, ${linha.cenas.length} cenas`);
   return linha;

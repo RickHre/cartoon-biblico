@@ -9,6 +9,7 @@ import { posicoes } from '../lib/voz.js';
 import { aprovar, aprovado, exigir, gastosDe } from '../lib/controle.js';
 import { montarPrompt, planejar } from '../lib/imagens.js';
 import { linhaDoTempo, paginaHtml, momentos } from '../lib/montagem.js';
+import { listaDeSons } from '../lib/sons.js';
 import { dividir } from '../lib/video.js';
 import { MOVIMENTOS, ENTRADAS } from '../lib/movimentos.js';
 
@@ -83,6 +84,12 @@ test('figura que surge da água exige a linha da água; em mar calmo a faixa aco
   assert.throws(pag, /"agua": 0\.75/); e.cenas[2].agua = 0.72; const h = pag();
   assert.ok(h.includes('id="c2w"') && h.includes("['#c2z','#c2w']") && h.indexOf('id="c2g0"') < h.indexOf('id="c2w"'));
   e.cenas[2].agua = 3; assert.throws(pag, /linha d'água/);
+});
+test('splash toca quando a figura entra; som errado é recusado', () => {
+  const e = episodio(); e.cenas[2].camadas[0].som = 'splash'; const l = linhaDoTempo(e, tempos(), 10.45), s = listaDeSons(l).filter(x => x.dura);
+  assert.equal(s.length, 1); assert.ok(Math.abs(s[0].em - (l.cenas[2].camadas[0].em - 0.12)) < 0.002);
+  e.cenas[2].camadas[0].som = 'mar'; assert.throws(() => listaDeSons(linhaDoTempo(e, tempos(), 10.45)), /splash/);
+  delete e.cenas[2].camadas[0].som; e.cenas[0].som = 'splash'; assert.throws(() => listaDeSons(linhaDoTempo(e, tempos(), 10.45)), /mar, chuva/);
 });
 test('pedaços do vídeo: em sequência, sem buraco, em quadros inteiros e no máximo 16', () => {
   for (const total of [1.2, 4, 19.3, 60, 75.7, 180]) {
